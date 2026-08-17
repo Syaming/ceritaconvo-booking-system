@@ -21,19 +21,18 @@ class InvoiceService
         }
 
         return DB::transaction(function () use ($booking) {
-            $brand = $booking->brand;
-            $sequence = Invoice::whereHas('booking', fn ($query) => $query->where('brand_id', $brand->id))->count() + 1;
-            $invoiceNumber = sprintf('%s-INV-%06d', $brand->document_prefix, $sequence);
+            $sequence = Invoice::count() + 1;
+            $invoiceNumber = sprintf('%s-INV-%06d', config('brand.document_prefix'), $sequence);
             $issuedAt = now();
 
             $pdf = Pdf::loadView('pdf.invoice', [
                 'booking' => $booking,
-                'brand' => $brand,
+                'brand' => (object) config('brand'),
                 'invoiceNumber' => $invoiceNumber,
                 'issuedAt' => $issuedAt,
             ]);
 
-            $path = "invoices/{$brand->code}/{$invoiceNumber}.pdf";
+            $path = "invoices/{$invoiceNumber}.pdf";
             Storage::disk('local')->put($path, $pdf->output());
 
             return Invoice::create([

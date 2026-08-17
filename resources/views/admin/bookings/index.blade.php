@@ -5,7 +5,7 @@
 @section('content')
     <div class="mb-4">
         <h4 class="mb-1">Tempahan</h4>
-        <p class="text-muted mb-0">Semua tempahan merentasi brand, termasuk status pembayaran deposit.</p>
+        <p class="text-muted mb-0">Semua tempahan, termasuk status pembayaran deposit.</p>
     </div>
 
     <div class="card">
@@ -13,7 +13,6 @@
             <table class="table table-hover align-middle mb-0">
                 <thead class="table-light">
                     <tr>
-                        <th>Brand</th>
                         <th>Pelanggan</th>
                         <th>Pakej</th>
                         <th>Tarikh &amp; Slot</th>
@@ -25,7 +24,6 @@
                 <tbody>
                     @forelse ($bookings as $booking)
                         <tr>
-                            <td>{{ $booking->brand->name }}</td>
                             <td>
                                 {{ $booking->customer_name }}
                                 <div class="small text-muted">{{ $booking->customer_email }}</div>
@@ -50,7 +48,7 @@
                             </td>
                         </tr>
                     @empty
-                        <tr><td colspan="7" class="text-center text-muted py-4">Tiada tempahan lagi.</td></tr>
+                        <tr><td colspan="6" class="text-center text-muted py-4">Tiada tempahan lagi.</td></tr>
                     @endforelse
                 </tbody>
             </table>

@@ -88,7 +88,7 @@ return [
 
     'prefix' => '',
 
-    'domain' => config('branding.admin_domain'),
+    'domain' => config('brand.admin_domain'),
 
     /*
     |--------------------------------------------------------------------------

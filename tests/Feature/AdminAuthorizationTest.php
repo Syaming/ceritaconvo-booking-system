@@ -2,7 +2,6 @@
 
 namespace Tests\Feature;
 
-use App\Models\Brand;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -43,13 +42,11 @@ class AdminAuthorizationTest extends TestCase
             ->assertForbidden();
     }
 
-    public function test_owner_can_create_a_package_for_a_brand(): void
+    public function test_owner_can_create_a_package(): void
     {
         $owner = User::factory()->create(['role' => User::ROLE_OWNER]);
-        $brand = Brand::factory()->create();
 
         $response = $this->actingAs($owner)->post('http://admin.localhost/packages', [
-            'brand_id' => $brand->id,
             'name' => 'Pakej Test',
             'slug' => 'pakej-test',
             'price_ringgit' => '499.00',

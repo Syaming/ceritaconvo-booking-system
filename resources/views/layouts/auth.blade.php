@@ -28,7 +28,7 @@
                     <div class="col-lg-12">
                         <div class="text-center mt-sm-5 mb-4 text-white-50">
                             <h3 class="text-white">FotoApp Admin</h3>
-                            <p class="mt-2 fs-15 fw-semibold">CeritaConvo &middot; CoreMemory</p>
+                            <p class="mt-2 fs-15 fw-semibold">CeritaConvo</p>
                         </div>
                     </div>
                 </div>

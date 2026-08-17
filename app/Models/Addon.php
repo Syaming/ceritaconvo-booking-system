@@ -3,7 +3,6 @@
 namespace App\Models;
 
 use App\Casts\Money as MoneyCast;
-use App\Models\Concerns\BelongsToBrand;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
@@ -11,10 +10,10 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Addon extends Model
 {
-    use BelongsToBrand, HasFactory, SoftDeletes;
+    use HasFactory, SoftDeletes;
 
     protected $fillable = [
-        'brand_id', 'code', 'name', 'description', 'price_cents',
+        'code', 'name', 'description', 'price_cents',
         'unit', 'min_qty', 'max_qty', 'is_active', 'sort_order',
     ];
 

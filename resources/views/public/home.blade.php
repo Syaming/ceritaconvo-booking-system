@@ -90,12 +90,10 @@
 
     {{-- Terms & Conditions --}}
     <section id="terms" class="relative overflow-hidden py-24">
-        @if ($brand->code === 'ceritaconvo')
-            <div class="absolute inset-x-0 top-0 h-72 overflow-hidden">
-                <img src="{{ asset('images/terms-bg.jpg') }}" alt="" class="h-full w-full object-cover opacity-40">
-                <div class="absolute inset-0 bg-gradient-to-b from-transparent to-[var(--color-ink)]"></div>
-            </div>
-        @endif
+        <div class="absolute inset-x-0 top-0 h-72 overflow-hidden">
+            <img src="{{ asset('images/terms-bg.jpg') }}" alt="" class="h-full w-full object-cover opacity-40">
+            <div class="absolute inset-0 bg-gradient-to-b from-transparent to-[var(--color-ink)]"></div>
+        </div>
         <div class="glow-field opacity-60"></div>
 
         <div class="relative z-10 mx-auto max-w-2xl px-4">
@@ -183,7 +181,7 @@
             @endif
 
             @if ($brand->whatsapp_number)
-                <a href="{{ $brand->whatsappUrl('Hi ' . $brand->name . ', I have a question.') }}" target="_blank" rel="noopener"
+                <a href="{{ \App\Support\Brand::whatsappUrl('Hi ' . $brand->name . ', I have a question.') }}" target="_blank" rel="noopener"
                    data-reveal style="transition-delay: 160ms" class="glass-card glow-border flex items-center gap-4 rounded-2xl p-6 sm:col-span-2">
                     <span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-green-500/15 text-green-400">
                         <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" class="h-5 w-5" fill="currentColor"><path d="M12 2C6.5 2 2 6.5 2 12c0 1.9.5 3.6 1.4 5.2L2 22l4.9-1.3C8.4 21.5 10.1 22 12 22c5.5 0 10-4.5 10-10S17.5 2 12 2zm0 18c-1.6 0-3.1-.4-4.4-1.2l-.3-.2-3 .8.8-2.9-.2-.3C4.4 15 4 13.5 4 12c0-4.4 3.6-8 8-8s8 3.6 8 8-3.6 8-8 8z"/></svg>

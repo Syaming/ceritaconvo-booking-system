@@ -13,14 +13,6 @@
             <div class="card-body">
                 <div class="row g-3">
                     <div class="col-md-4">
-                        <label class="form-label">Brand</label>
-                        <select name="brand_id" class="form-select" required>
-                            @foreach ($brands as $brand)
-                                <option value="{{ $brand->id }}" @selected(old('brand_id', $package->brand_id) == $brand->id)>{{ $brand->name }}</option>
-                            @endforeach
-                        </select>
-                    </div>
-                    <div class="col-md-4">
                         <label class="form-label">Nama Pakej</label>
                         <input type="text" name="name" class="form-control" value="{{ old('name', $package->name) }}" required>
                     </div>

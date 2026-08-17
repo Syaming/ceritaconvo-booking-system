@@ -17,16 +17,14 @@ class BookingReceiptMail extends Mailable
 
     public function __construct(public Booking $booking)
     {
-        $this->booking->loadMissing(['brand', 'package', 'invoice']);
+        $this->booking->loadMissing(['package', 'invoice']);
     }
 
     public function envelope(): Envelope
     {
-        $brand = $this->booking->brand;
-
         return new Envelope(
-            from: new Address($brand->mail_from_address, $brand->mail_from_name),
-            replyTo: $brand->reply_to_address ? [new Address($brand->reply_to_address)] : [],
+            from: new Address(config('brand.mail_from_address'), config('brand.mail_from_name')),
+            replyTo: config('brand.reply_to_address') ? [new Address(config('brand.reply_to_address'))] : [],
             subject: "Booking Confirmed — {$this->booking->invoice->invoice_number}",
         );
     }

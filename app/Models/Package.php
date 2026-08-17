@@ -3,7 +3,6 @@
 namespace App\Models;
 
 use App\Casts\Money as MoneyCast;
-use App\Models\Concerns\BelongsToBrand;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
@@ -12,10 +11,10 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Package extends Model
 {
-    use BelongsToBrand, HasFactory, SoftDeletes;
+    use HasFactory, SoftDeletes;
 
     protected $fillable = [
-        'brand_id', 'slug', 'name', 'tier', 'tagline', 'description',
+        'slug', 'name', 'tier', 'tagline', 'description',
         'price_cents', 'was_price_cents', 'price_note',
         'deposit_percent', 'deposit_fixed_cents',
         'duration_minutes', 'session_slots_required', 'max_pax',
@@ -57,7 +56,7 @@ class Package extends Model
 
     public function depositPercent(): int
     {
-        return $this->deposit_percent ?? $this->brand->deposit_percent;
+        return $this->deposit_percent ?? config('brand.deposit_percent');
     }
 
     /**

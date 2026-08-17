@@ -3,7 +3,7 @@
 namespace App\Models;
 
 use App\Casts\Money as MoneyCast;
-use App\Models\Concerns\BelongsToBrand;
+use App\Support\Brand;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -11,7 +11,7 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class Booking extends Model
 {
-    use BelongsToBrand, HasFactory;
+    use HasFactory;
 
     /**
      * Fixed daily slots — a solo photographer can only cover one shoot per
@@ -30,7 +30,7 @@ class Booking extends Model
     public const STATUS_EXPIRED = 'expired';
 
     protected $fillable = [
-        'brand_id', 'package_id', 'customer_name', 'customer_email', 'customer_phone',
+        'package_id', 'customer_name', 'customer_email', 'customer_phone',
         'booking_date', 'time_slot', 'notes',
         'status', 'deposit_amount_cents', 'access_token', 'gateway_bill_code', 'paid_at',
     ];
@@ -66,6 +66,6 @@ class Booking extends Model
 
     public function trackingUrl(): string
     {
-        return $this->brand->publicUrl().route('booking.show', $this->access_token, absolute: false);
+        return Brand::publicUrl().route('booking.show', $this->access_token, absolute: false);
     }
 }

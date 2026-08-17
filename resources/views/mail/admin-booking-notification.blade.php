@@ -1,7 +1,7 @@
 <x-mail::message>
 # New Paid Booking
 
-**Brand:** {{ $booking->brand->name }}<br>
+**Brand:** {{ config('brand.name') }}<br>
 **Customer:** {{ $booking->customer_name }} ({{ $booking->customer_email }}, {{ $booking->customer_phone }})<br>
 **Package:** {{ $booking->package->name }}<br>
 **Date:** {{ $booking->booking_date->toFormattedDateString() }} — {{ $booking->slotLabel() }}<br>

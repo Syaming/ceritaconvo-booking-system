@@ -16,7 +16,7 @@ class AdminBookingNotificationMail extends Mailable
 
     public function __construct(public Booking $booking)
     {
-        $this->booking->loadMissing(['brand', 'package', 'invoice']);
+        $this->booking->loadMissing(['package', 'invoice']);
     }
 
     public function envelope(): Envelope

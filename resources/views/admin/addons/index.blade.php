@@ -18,7 +18,6 @@
             <table class="table table-hover align-middle mb-0">
                 <thead class="table-light">
                     <tr>
-                        <th>Brand</th>
                         <th>Nama</th>
                         <th>Harga</th>
                         <th>Unit</th>
@@ -29,7 +28,6 @@
                 <tbody>
                     @forelse ($addons as $addon)
                         <tr>
-                            <td>{{ $addon->brand->name }}</td>
                             <td>{{ $addon->name }}</td>
                             <td>{{ $addon->price_cents->format() }}</td>
                             <td>{{ $addon->unit }}</td>
@@ -50,7 +48,7 @@
                             </td>
                         </tr>
                     @empty
-                        <tr><td colspan="6" class="text-center text-muted py-4">Tiada add-on lagi.</td></tr>
+                        <tr><td colspan="5" class="text-center text-muted py-4">Tiada add-on lagi.</td></tr>
                     @endforelse
                 </tbody>
             </table>

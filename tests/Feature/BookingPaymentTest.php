@@ -5,7 +5,6 @@ namespace Tests\Feature;
 use App\Mail\AdminBookingNotificationMail;
 use App\Mail\BookingReceiptMail;
 use App\Models\Booking;
-use App\Models\Brand;
 use App\Models\Invoice;
 use App\Models\Package;
 use App\Models\User;
@@ -38,10 +37,9 @@ class BookingPaymentTest extends TestCase
             '*/index.php/api/createBill' => Http::response([['BillCode' => 'abc123']]),
         ]);
 
-        $brand = Brand::factory()->create(['dev_domain' => 'ceritaconvo.localhost']);
-        $package = Package::factory()->create(['brand_id' => $brand->id, 'price_cents' => 100000]);
+        $package = Package::factory()->create(['price_cents' => 100000]);
 
-        $response = $this->post("http://{$brand->dev_domain}/booking", $this->bookingPayload($package));
+        $response = $this->post(route('booking.store'), $this->bookingPayload($package));
 
         $response->assertRedirect('https://dev.toyyibpay.com/abc123');
 
@@ -53,19 +51,17 @@ class BookingPaymentTest extends TestCase
 
     public function test_store_rejects_an_already_taken_slot(): void
     {
-        $brand = Brand::factory()->create(['dev_domain' => 'ceritaconvo.localhost']);
-        $package = Package::factory()->create(['brand_id' => $brand->id]);
+        $package = Package::factory()->create();
         $payload = $this->bookingPayload($package);
 
         Booking::create([
             ...$payload,
-            'brand_id' => $brand->id,
             'status' => Booking::STATUS_PENDING_PAYMENT,
             'deposit_amount_cents' => 30000,
             'access_token' => Str::random(32),
         ]);
 
-        $response = $this->post("http://{$brand->dev_domain}/booking", $payload);
+        $response = $this->post(route('booking.store'), $payload);
 
         $response->assertSessionHasErrors('time_slot');
         $this->assertSame(1, Booking::count());
@@ -76,20 +72,18 @@ class BookingPaymentTest extends TestCase
         Storage::fake('local');
         Mail::fake();
 
-        $brand = Brand::factory()->create(['dev_domain' => 'ceritaconvo.localhost']);
-        $package = Package::factory()->create(['brand_id' => $brand->id, 'price_cents' => 100000]);
+        $package = Package::factory()->create(['price_cents' => 100000]);
         $owner = User::factory()->create(['role' => User::ROLE_OWNER, 'is_active' => true]);
 
         $booking = Booking::create([
             ...$this->bookingPayload($package),
-            'brand_id' => $brand->id,
             'status' => Booking::STATUS_PENDING_PAYMENT,
             'deposit_amount_cents' => $package->depositAmountCents(),
             'access_token' => Str::random(32),
             'gateway_bill_code' => 'abc123',
         ]);
 
-        $response = $this->post("http://{$brand->dev_domain}/booking/webhook", [
+        $response = $this->post(route('booking.webhook'), [
             'billcode' => 'abc123',
             'status' => '1',
         ]);
@@ -100,7 +94,7 @@ class BookingPaymentTest extends TestCase
         $this->assertTrue($booking->isPaid());
         $this->assertNotNull($booking->invoice);
         $this->assertTrue(Storage::disk('local')->exists($booking->invoice->pdf_path));
-        $this->assertSame("{$brand->document_prefix}-INV-000001", $booking->invoice->invoice_number);
+        $this->assertSame('CC-INV-000001', $booking->invoice->invoice_number);
 
         Mail::assertSent(BookingReceiptMail::class, fn ($mail) => $mail->hasTo($booking->customer_email));
         Mail::assertSent(AdminBookingNotificationMail::class, fn ($mail) => $mail->hasTo($owner->email));
@@ -111,19 +105,17 @@ class BookingPaymentTest extends TestCase
         Storage::fake('local');
         Mail::fake();
 
-        $brand = Brand::factory()->create(['dev_domain' => 'ceritaconvo.localhost']);
-        $package = Package::factory()->create(['brand_id' => $brand->id]);
+        $package = Package::factory()->create();
 
         $booking = Booking::create([
             ...$this->bookingPayload($package),
-            'brand_id' => $brand->id,
             'status' => Booking::STATUS_PENDING_PAYMENT,
             'deposit_amount_cents' => $package->depositAmountCents(),
             'access_token' => Str::random(32),
             'gateway_bill_code' => 'abc123',
         ]);
 
-        $webhook = fn () => $this->post("http://{$brand->dev_domain}/booking/webhook", [
+        $webhook = fn () => $this->post(route('booking.webhook'), [
             'billcode' => 'abc123',
             'status' => '1',
         ]);
@@ -137,13 +129,13 @@ class BookingPaymentTest extends TestCase
 
     public function test_expire_stale_bookings_command_frees_the_slot(): void
     {
-        $brand = Brand::factory()->create(['dev_domain' => 'ceritaconvo.localhost', 'payment_hold_hours' => 1]);
-        $package = Package::factory()->create(['brand_id' => $brand->id]);
+        config(['brand.payment_hold_hours' => 1]);
+
+        $package = Package::factory()->create();
         $payload = $this->bookingPayload($package);
 
         $stale = Booking::create([
             ...$payload,
-            'brand_id' => $brand->id,
             'status' => Booking::STATUS_PENDING_PAYMENT,
             'deposit_amount_cents' => 30000,
             'access_token' => Str::random(32),
@@ -156,7 +148,7 @@ class BookingPaymentTest extends TestCase
 
         // Same slot should now be bookable again.
         Http::fake(['*/index.php/api/createBill' => Http::response([['BillCode' => 'xyz789']])]);
-        $response = $this->post("http://{$brand->dev_domain}/booking", $payload);
+        $response = $this->post(route('booking.store'), $payload);
         $response->assertRedirect('https://dev.toyyibpay.com/xyz789');
     }
 }

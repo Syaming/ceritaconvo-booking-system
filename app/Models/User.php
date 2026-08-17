@@ -11,7 +11,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 
-#[Fillable(['name', 'email', 'password', 'role', 'phone', 'is_active', 'brand_scope'])]
+#[Fillable(['name', 'email', 'password', 'role', 'phone', 'is_active'])]
 #[Hidden(['password', 'remember_token'])]
 class User extends Authenticatable
 {
@@ -37,7 +37,6 @@ class User extends Authenticatable
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
             'is_active' => 'boolean',
-            'brand_scope' => 'array',
             'last_login_at' => 'datetime',
         ];
     }
@@ -45,10 +44,5 @@ class User extends Authenticatable
     public function isOwner(): bool
     {
         return $this->role === self::ROLE_OWNER;
-    }
-
-    public function canAccessBrand(int $brandId): bool
-    {
-        return empty($this->brand_scope) || in_array($brandId, $this->brand_scope, true);
     }
 }

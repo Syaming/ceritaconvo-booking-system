@@ -12,5 +12,5 @@ View Booking
 </x-mail::button>
 
 Thanks,<br>
-{{ $booking->brand->name }}
+{{ config('brand.name') }}
 </x-mail::message>

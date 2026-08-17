@@ -3,7 +3,6 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
-use App\Models\Brand;
 use App\Models\Package;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
@@ -13,7 +12,7 @@ class PackageController extends Controller
 {
     public function index(): View
     {
-        $packages = Package::with('brand')->orderBy('brand_id')->orderBy('sort_order')->get();
+        $packages = Package::orderBy('sort_order')->get();
 
         return view('admin.packages.index', ['packages' => $packages]);
     }
@@ -22,7 +21,6 @@ class PackageController extends Controller
     {
         return view('admin.packages.form', [
             'package' => new Package,
-            'brands' => Brand::orderBy('name')->get(),
         ]);
     }
 
@@ -37,7 +35,6 @@ class PackageController extends Controller
     {
         return view('admin.packages.form', [
             'package' => $package,
-            'brands' => Brand::orderBy('name')->get(),
         ]);
     }
 
@@ -58,7 +55,6 @@ class PackageController extends Controller
     private function validated(Request $request): array
     {
         $data = $request->validate([
-            'brand_id' => ['required', 'exists:brands,id'],
             'name' => ['required', 'string', 'max:120'],
             'slug' => ['required', 'string', 'max:120'],
             'tagline' => ['nullable', 'string', 'max:200'],
@@ -77,7 +73,6 @@ class PackageController extends Controller
         ]);
 
         return [
-            'brand_id' => $data['brand_id'],
             'name' => $data['name'],
             'slug' => $data['slug'],
             'tagline' => $data['tagline'] ?? null,

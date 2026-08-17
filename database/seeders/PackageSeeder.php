@@ -3,7 +3,6 @@
 namespace Database\Seeders;
 
 use App\Models\Addon;
-use App\Models\Brand;
 use App\Models\Package;
 use Illuminate\Database\Seeder;
 
@@ -11,30 +10,17 @@ class PackageSeeder extends Seeder
 {
     public function run(): void
     {
-        $this->seedCeritaConvo();
-        $this->seedCoreMemory();
-    }
-
-    private function seedCeritaConvo(): void
-    {
-        $brand = Brand::where('code', 'ceritaconvo')->firstOrFail();
-
         // Superseded by the real 2-package lineup below (CeritaConvo is a
         // solo photographer — this used to model a 3-tier studio business
         // that never existed).
-        Package::where('brand_id', $brand->id)
-            ->whereIn('slug', ['pakej-asas', 'pakej-premium', 'pakej-eksklusif'])
+        Package::whereIn('slug', ['pakej-asas', 'pakej-premium', 'pakej-eksklusif'])
             ->get()
             ->each(fn (Package $p) => $p->addons()->detach());
-        Package::where('brand_id', $brand->id)
-            ->whereIn('slug', ['pakej-asas', 'pakej-premium', 'pakej-eksklusif'])
-            ->delete();
-        Addon::where('brand_id', $brand->id)
-            ->whereIn('code', ['extra-foto-10', 'album-tambahan', 'extra-pax', 'drone-shot', 'tambahan-30-minit'])
-            ->delete();
+        Package::whereIn('slug', ['pakej-asas', 'pakej-premium', 'pakej-eksklusif'])->delete();
+        Addon::whereIn('code', ['extra-foto-10', 'album-tambahan', 'extra-pax', 'drone-shot', 'tambahan-30-minit'])->delete();
 
         $personal = Package::updateOrCreate(
-            ['brand_id' => $brand->id, 'slug' => 'photoshoot-personal'],
+            ['slug' => 'photoshoot-personal'],
             [
                 'name' => 'Photoshoot Personal',
                 'tier' => null,
@@ -63,7 +49,7 @@ class PackageSeeder extends Seeder
         ]);
 
         $grouping = Package::updateOrCreate(
-            ['brand_id' => $brand->id, 'slug' => 'grouping'],
+            ['slug' => 'grouping'],
             [
                 'name' => 'Grouping',
                 'tier' => null,
@@ -93,128 +79,13 @@ class PackageSeeder extends Seeder
         ]);
 
         $extraTime = Addon::updateOrCreate(
-            ['brand_id' => $brand->id, 'code' => 'extra-30-minutes'],
+            ['code' => 'extra-30-minutes'],
             ['name' => 'Extra 30 Minutes', 'price_cents' => 10000, 'unit' => 'unit']
         );
 
         foreach ([$personal, $grouping] as $pkg) {
             $pkg->addons()->syncWithoutDetaching([
                 $extraTime->id => ['sort_order' => 1],
-            ]);
-        }
-    }
-
-    private function seedCoreMemory(): void
-    {
-        $brand = Brand::where('code', 'corememory')->firstOrFail();
-
-        $silver = Package::updateOrCreate(
-            ['brand_id' => $brand->id, 'slug' => 'pakej-silver'],
-            [
-                'name' => 'Pakej Silver',
-                'tier' => 'silver',
-                'tagline' => 'Liputan akad dan resepsi untuk majlis sederhana',
-                'description' => 'Liputan fotografi akad nikah dan resepsi sehingga 8 jam.',
-                'price_cents' => 250000,
-                'duration_minutes' => 480,
-                'session_slots_required' => 1,
-                'edited_photos_count' => 100,
-                'delivery_days' => 21,
-                'travel_included_km' => 40,
-                'is_active' => true,
-                'is_featured' => false,
-                'sort_order' => 1,
-                'published_at' => now(),
-            ]
-        );
-        $this->items($silver, [
-            ['Liputan akad + resepsi (8 jam)', false],
-            ['100 keping gambar edit', true],
-            ['Softcopy resolusi tinggi', false],
-            ['1 jurugambar', false],
-            ['Album cetak', false, false],
-        ]);
-
-        $gold = Package::updateOrCreate(
-            ['brand_id' => $brand->id, 'slug' => 'pakej-gold'],
-            [
-                'name' => 'Pakej Gold',
-                'tier' => 'gold',
-                'tagline' => 'Liputan sepanjang hari dengan album dan highlight video',
-                'description' => 'Liputan penuh sepanjang hari majlis dengan album cetak dan video highlight.',
-                'price_cents' => 420000,
-                'was_price_cents' => 480000,
-                'duration_minutes' => 720,
-                'session_slots_required' => 1,
-                'edited_photos_count' => 200,
-                'delivery_days' => 21,
-                'travel_included_km' => 60,
-                'is_active' => true,
-                'is_featured' => true,
-                'sort_order' => 2,
-                'published_at' => now(),
-            ]
-        );
-        $this->items($gold, [
-            ['Liputan sepanjang hari (12 jam)', false],
-            ['200 keping gambar edit', true],
-            ['Album cetak 30 muka surat', true],
-            ['Video highlight same-day edit', true],
-            ['2 jurugambar', false],
-            ['Softcopy resolusi tinggi', false],
-        ]);
-
-        $platinum = Package::updateOrCreate(
-            ['brand_id' => $brand->id, 'slug' => 'pakej-platinum'],
-            [
-                'name' => 'Pakej Platinum',
-                'tier' => 'gold',
-                'tagline' => 'Pengalaman penuh — pre-wedding, majlis, dan videografi kru berganda',
-                'description' => 'Pakej paling lengkap: sesi pre-wedding, liputan sepanjang hari, dan pasukan videografi.',
-                'price_cents' => 650000,
-                'duration_minutes' => 720,
-                'session_slots_required' => 1,
-                'edited_photos_count' => 300,
-                'delivery_days' => 30,
-                'travel_included_km' => 100,
-                'is_active' => true,
-                'is_featured' => false,
-                'sort_order' => 3,
-                'published_at' => now(),
-            ]
-        );
-        $this->items($platinum, [
-            ['Sesi pre-wedding (separuh hari)', false],
-            ['Liputan sepanjang hari majlis (12 jam)', false],
-            ['300 keping gambar edit', true],
-            ['Album premium kulit (40 muka surat)', true],
-            ['Videografi 2 kru + highlight video', true],
-            ['3 jurugambar', false],
-        ]);
-
-        $extraJam = Addon::updateOrCreate(
-            ['brand_id' => $brand->id, 'code' => 'extra-jam'],
-            ['name' => 'Extra Jam Liputan', 'price_cents' => 20000, 'unit' => 'hour', 'max_qty' => 4]
-        );
-        $droneWedding = Addon::updateOrCreate(
-            ['brand_id' => $brand->id, 'code' => 'drone-shot'],
-            ['name' => 'Drone Shot', 'price_cents' => 30000, 'unit' => 'flat']
-        );
-        $sameDayEdit = Addon::updateOrCreate(
-            ['brand_id' => $brand->id, 'code' => 'same-day-edit'],
-            ['name' => 'Same-Day Edit Video', 'price_cents' => 50000, 'unit' => 'flat']
-        );
-        $extraAlbum = Addon::updateOrCreate(
-            ['brand_id' => $brand->id, 'code' => 'extra-album'],
-            ['name' => 'Extra Album', 'price_cents' => 35000, 'unit' => 'unit']
-        );
-
-        foreach ([$silver, $gold, $platinum] as $pkg) {
-            $pkg->addons()->syncWithoutDetaching([
-                $extraJam->id => ['sort_order' => 1],
-                $droneWedding->id => ['sort_order' => 2],
-                $sameDayEdit->id => ['sort_order' => 3, 'is_recommended' => $pkg->is($silver)],
-                $extraAlbum->id => ['sort_order' => 4],
             ]);
         }
     }

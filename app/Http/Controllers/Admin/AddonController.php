@@ -4,7 +4,6 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Addon;
-use App\Models\Brand;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -13,7 +12,7 @@ class AddonController extends Controller
 {
     public function index(): View
     {
-        $addons = Addon::with('brand')->orderBy('brand_id')->orderBy('sort_order')->get();
+        $addons = Addon::orderBy('sort_order')->get();
 
         return view('admin.addons.index', ['addons' => $addons]);
     }
@@ -22,7 +21,6 @@ class AddonController extends Controller
     {
         return view('admin.addons.form', [
             'addon' => new Addon,
-            'brands' => Brand::orderBy('name')->get(),
         ]);
     }
 
@@ -37,7 +35,6 @@ class AddonController extends Controller
     {
         return view('admin.addons.form', [
             'addon' => $addon,
-            'brands' => Brand::orderBy('name')->get(),
         ]);
     }
 
@@ -58,7 +55,6 @@ class AddonController extends Controller
     private function validated(Request $request): array
     {
         $data = $request->validate([
-            'brand_id' => ['required', 'exists:brands,id'],
             'code' => ['required', 'string', 'max:40'],
             'name' => ['required', 'string', 'max:120'],
             'description' => ['nullable', 'string'],
@@ -71,7 +67,6 @@ class AddonController extends Controller
         ]);
 
         return [
-            'brand_id' => $data['brand_id'],
             'code' => $data['code'],
             'name' => $data['name'],
             'description' => $data['description'] ?? null,

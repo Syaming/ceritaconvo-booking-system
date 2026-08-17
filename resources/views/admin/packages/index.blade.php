@@ -18,7 +18,6 @@
             <table class="table table-hover align-middle mb-0">
                 <thead class="table-light">
                     <tr>
-                        <th>Brand</th>
                         <th>Nama</th>
                         <th>Harga</th>
                         <th>Status</th>
@@ -28,7 +27,6 @@
                 <tbody>
                     @forelse ($packages as $package)
                         <tr>
-                            <td>{{ $package->brand->name }}</td>
                             <td>
                                 {{ $package->name }}
                                 @if ($package->is_featured)
@@ -53,7 +51,7 @@
                             </td>
                         </tr>
                     @empty
-                        <tr><td colspan="5" class="text-center text-muted py-4">Tiada pakej lagi.</td></tr>
+                        <tr><td colspan="4" class="text-center text-muted py-4">Tiada pakej lagi.</td></tr>
                     @endforelse
                 </tbody>
             </table>

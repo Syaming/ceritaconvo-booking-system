@@ -5,7 +5,7 @@
     <meta charset="utf-8" />
     <title>@yield('title', 'Dashboard') | FotoApp Admin</title>
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta content="FotoApp Admin — CeritaConvo & CoreMemory" name="description" />
+    <meta content="FotoApp Admin — CeritaConvo" name="description" />
     <link rel="shortcut icon" href="{{ asset('velzon/assets/images/favicon.ico') }}" />
     <script src="{{ asset('velzon/assets/js/layout.js') }}"></script>
     <link href="{{ asset('velzon/assets/css/bootstrap.min.css') }}" rel="stylesheet" type="text/css" />
@@ -116,7 +116,7 @@
                         </div>
                         <div class="col-sm-6">
                             <div class="text-sm-end d-none d-sm-block">
-                                CeritaConvo &middot; CoreMemory
+                                CeritaConvo
                             </div>
                         </div>
                     </div>

@@ -3,7 +3,6 @@
 namespace Database\Factories;
 
 use App\Models\Addon;
-use App\Models\Brand;
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Support\Str;
 
@@ -17,7 +16,6 @@ class AddonFactory extends Factory
         $name = $this->faker->words(2, true);
 
         return [
-            'brand_id' => Brand::factory(),
             'code' => Str::slug($name),
             'name' => ucfirst($name),
             'price_cents' => $this->faker->numberBetween(5000, 50000),

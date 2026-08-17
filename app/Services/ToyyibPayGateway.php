@@ -32,10 +32,9 @@ class ToyyibPayGateway
      */
     public function createBill(Booking $booking): string
     {
-        // Built from the booking's own brand (not the current request's host)
-        // so this stays correct even if generated outside a brand-domain
-        // request context — same reasoning as Brand::publicUrl()'s docblock.
-        $brandUrl = $booking->brand->publicUrl();
+        // Not derived from the current request's host, so this stays correct
+        // even when generated from a queued job with no request context.
+        $brandUrl = \App\Support\Brand::publicUrl();
 
         $response = Http::asForm()->post("{$this->baseUrl}/index.php/api/createBill", [
             'userSecretKey' => $this->secretKey,

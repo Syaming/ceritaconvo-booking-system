@@ -1,7 +1,6 @@
 <?php
 
 use App\Http\Middleware\EnsureUserIsActive;
-use App\Http\Middleware\ResolveBrand;
 use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
 use Illuminate\Cookie\Middleware\EncryptCookies;
 use Illuminate\Foundation\Application;
@@ -9,7 +8,6 @@ use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Http\Request;
-use Illuminate\Routing\Middleware\SubstituteBindings;
 use Illuminate\Session\Middleware\StartSession;
 use Illuminate\View\Middleware\ShareErrorsFromSession;
 
@@ -21,26 +19,19 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->alias([
-            'brand' => ResolveBrand::class,
             'active' => EnsureUserIsActive::class,
         ]);
 
-        // withRouting(web: ...) automatically wraps routes/web.php in the base
-        // 'web' group *before* our own nested groups run — so its
-        // SubstituteBindings would resolve route-model-bindings (e.g. Package
-        // {package:slug}) before BrandScope is ever switched on, letting a
-        // cross-brand slug leak through. Strip it from the base group and add
-        // it back explicitly, in the right position, in each nested group below.
-        $middleware->web(remove: [SubstituteBindings::class]);
-
+        // routes/web.php is already wrapped in the base 'web' group (which
+        // includes SubstituteBindings) by withRouting() above — these two
+        // just layer session/cookie/CSRF handling on top for each half of
+        // the site (public storefront vs admin subdomain).
         $middleware->group('public', [
             EncryptCookies::class,
             AddQueuedCookiesToResponse::class,
             StartSession::class,
             ShareErrorsFromSession::class,
             PreventRequestForgery::class,
-            ResolveBrand::class,
-            SubstituteBindings::class,
         ]);
 
         $middleware->group('admin_web', [
@@ -49,7 +40,6 @@ return Application::configure(basePath: dirname(__DIR__))
             StartSession::class,
             ShareErrorsFromSession::class,
             PreventRequestForgery::class,
-            SubstituteBindings::class,
         ]);
 
         // ToyyibPay calls this server-to-server with no CSRF token to give.

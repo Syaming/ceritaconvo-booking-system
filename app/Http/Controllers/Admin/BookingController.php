@@ -13,7 +13,7 @@ class BookingController extends Controller
 {
     public function index(): View
     {
-        $bookings = Booking::with(['brand', 'package', 'invoice'])
+        $bookings = Booking::with(['package', 'invoice'])
             ->orderByDesc('booking_date')
             ->paginate(25);
 
@@ -22,7 +22,7 @@ class BookingController extends Controller
 
     public function show(Booking $booking): View
     {
-        $booking->load(['brand', 'package', 'invoice']);
+        $booking->load(['package', 'invoice']);
 
         return view('admin.bookings.show', ['booking' => $booking]);
     }

@@ -6,7 +6,6 @@ use App\Http\Controllers\Controller;
 use App\Mail\AdminBookingNotificationMail;
 use App\Mail\BookingReceiptMail;
 use App\Models\Booking;
-use App\Models\Brand;
 use App\Models\Package;
 use App\Models\User;
 use App\Services\InvoiceService;
@@ -27,24 +26,18 @@ class BookingController extends Controller
 {
     public function checkAvailability(Request $request): JsonResponse
     {
-        /** @var Brand $brand */
-        $brand = app(Brand::class);
-
         $validated = $request->validate([
             'booking_date' => ['required', 'date', 'after_or_equal:today'],
             'time_slot' => ['required', Rule::in(array_keys(Booking::SLOTS))],
         ]);
 
         return response()->json([
-            'available' => ! $this->slotTaken($brand, $validated['booking_date'], $validated['time_slot']),
+            'available' => ! $this->slotTaken($validated['booking_date'], $validated['time_slot']),
         ]);
     }
 
     public function store(Request $request, ToyyibPayGateway $gateway): RedirectResponse
     {
-        /** @var Brand $brand */
-        $brand = app(Brand::class);
-
         $validated = $request->validate([
             'customer_name' => ['required', 'string', 'max:120'],
             'customer_email' => ['required', 'email', 'max:160'],
@@ -55,7 +48,7 @@ class BookingController extends Controller
             'notes' => ['nullable', 'string', 'max:500'],
         ]);
 
-        if ($this->slotTaken($brand, $validated['booking_date'], $validated['time_slot'])) {
+        if ($this->slotTaken($validated['booking_date'], $validated['time_slot'])) {
             return back()->withInput()->withErrors([
                 'time_slot' => 'That date and time slot is already booked. Please choose another date or slot.',
             ]);
@@ -64,10 +57,9 @@ class BookingController extends Controller
         $package = Package::findOrFail($validated['package_id']);
 
         try {
-            $paymentUrl = DB::transaction(function () use ($validated, $brand, $package, $gateway) {
+            $paymentUrl = DB::transaction(function () use ($validated, $package, $gateway) {
                 $booking = Booking::create([
                     ...$validated,
-                    'brand_id' => $brand->id,
                     'status' => Booking::STATUS_PENDING_PAYMENT,
                     'deposit_amount_cents' => $package->depositAmountCents(),
                     'access_token' => Str::random(32),
@@ -120,7 +112,7 @@ class BookingController extends Controller
     public function show(string $token): View
     {
         $booking = Booking::where('access_token', $token)
-            ->with(['brand', 'package', 'invoice'])
+            ->with(['package', 'invoice'])
             ->firstOrFail();
 
         return view('public.booking-status', ['booking' => $booking]);
@@ -135,10 +127,9 @@ class BookingController extends Controller
         return Storage::disk('local')->download($booking->invoice->pdf_path, "{$booking->invoice->invoice_number}.pdf");
     }
 
-    private function slotTaken(Brand $brand, string $date, string $slot): bool
+    private function slotTaken(string $date, string $slot): bool
     {
-        return Booking::where('brand_id', $brand->id)
-            ->where('booking_date', $date)
+        return Booking::where('booking_date', $date)
             ->where('time_slot', $slot)
             ->where('status', '!=', Booking::STATUS_EXPIRED)
             ->exists();
