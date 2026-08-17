@@ -7,6 +7,7 @@ use App\Support\Brand;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class Booking extends Model
@@ -29,10 +30,12 @@ class Booking extends Model
 
     public const STATUS_EXPIRED = 'expired';
 
+    public const STATUS_CANCELLED = 'cancelled';
+
     protected $fillable = [
         'package_id', 'customer_name', 'customer_email', 'customer_phone',
         'booking_date', 'time_slot', 'notes',
-        'status', 'deposit_amount_cents', 'access_token', 'gateway_bill_code', 'paid_at',
+        'status', 'deposit_amount_cents', 'access_token', 'gateway_bill_code', 'paid_at', 'cancelled_at',
     ];
 
     protected function casts(): array
@@ -41,6 +44,7 @@ class Booking extends Model
             'booking_date' => 'date',
             'deposit_amount_cents' => MoneyCast::class,
             'paid_at' => 'datetime',
+            'cancelled_at' => 'datetime',
         ];
     }
 
@@ -54,6 +58,21 @@ class Booking extends Model
         return $this->hasOne(Invoice::class);
     }
 
+    public function addons(): BelongsToMany
+    {
+        return $this->belongsToMany(Addon::class, 'booking_addon')
+            ->withPivot(['quantity', 'unit_price_cents']);
+    }
+
+    /**
+     * Add-ons settle with the balance on shoot day, not the online deposit
+     * — this is informational for admin/customer, never charged online.
+     */
+    public function addonTotalCents(): int
+    {
+        return $this->addons->sum(fn ($addon) => $addon->pivot->quantity * $addon->pivot->unit_price_cents);
+    }
+
     public function slotLabel(): string
     {
         return self::SLOTS[$this->time_slot] ?? $this->time_slot;
@@ -62,6 +81,11 @@ class Booking extends Model
     public function isPaid(): bool
     {
         return $this->status === self::STATUS_PAID;
+    }
+
+    public function isPendingPayment(): bool
+    {
+        return $this->status === self::STATUS_PENDING_PAYMENT;
     }
 
     public function trackingUrl(): string

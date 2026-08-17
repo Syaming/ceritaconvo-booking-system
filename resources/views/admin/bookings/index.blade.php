@@ -25,8 +25,17 @@
                     @forelse ($bookings as $booking)
                         <tr>
                             <td>
-                                {{ $booking->customer_name }}
-                                <div class="small text-muted">{{ $booking->customer_email }}</div>
+                                <div class="d-flex align-items-center gap-2">
+                                    <div class="avatar-xs">
+                                        <span class="avatar-title rounded-circle bg-primary-subtle text-primary">
+                                            {{ mb_substr($booking->customer_name, 0, 1) }}
+                                        </span>
+                                    </div>
+                                    <div>
+                                        {{ $booking->customer_name }}
+                                        <div class="small text-muted">{{ $booking->customer_email }}</div>
+                                    </div>
+                                </div>
                             </td>
                             <td>{{ $booking->package?->name ?? '—' }}</td>
                             <td>
@@ -39,6 +48,8 @@
                                     <span class="badge bg-success-subtle text-success">Dibayar</span>
                                 @elseif ($booking->status === \App\Models\Booking::STATUS_EXPIRED)
                                     <span class="badge bg-secondary-subtle text-secondary">Luput</span>
+                                @elseif ($booking->status === \App\Models\Booking::STATUS_CANCELLED)
+                                    <span class="badge bg-danger-subtle text-danger">Dibatalkan</span>
                                 @else
                                     <span class="badge bg-warning-subtle text-warning">Menunggu Bayaran</span>
                                 @endif

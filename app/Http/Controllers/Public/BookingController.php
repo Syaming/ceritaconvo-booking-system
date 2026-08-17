@@ -3,23 +3,21 @@
 namespace App\Http\Controllers\Public;
 
 use App\Http\Controllers\Controller;
-use App\Mail\AdminBookingNotificationMail;
-use App\Mail\BookingReceiptMail;
 use App\Models\Booking;
 use App\Models\Package;
-use App\Models\User;
-use App\Services\InvoiceService;
+use App\Services\BookingPaymentService;
 use App\Services\ToyyibPayGateway;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
+use InvalidArgumentException;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class BookingController extends Controller
@@ -46,6 +44,8 @@ class BookingController extends Controller
             'time_slot' => ['required', Rule::in(array_keys(Booking::SLOTS))],
             'package_id' => ['required', 'exists:packages,id'],
             'notes' => ['nullable', 'string', 'max:500'],
+            'addons' => ['nullable', 'array'],
+            'addons.*' => ['integer', 'min:1'],
         ]);
 
         if ($this->slotTaken($validated['booking_date'], $validated['time_slot'])) {
@@ -57,13 +57,23 @@ class BookingController extends Controller
         $package = Package::findOrFail($validated['package_id']);
 
         try {
-            $paymentUrl = DB::transaction(function () use ($validated, $package, $gateway) {
+            $addonAttachData = $this->resolveAddonSelections($package, $validated['addons'] ?? []);
+        } catch (InvalidArgumentException $e) {
+            return back()->withInput()->withErrors(['addons' => $e->getMessage()]);
+        }
+
+        try {
+            $paymentUrl = DB::transaction(function () use ($validated, $package, $gateway, $addonAttachData) {
                 $booking = Booking::create([
-                    ...$validated,
+                    ...Arr::except($validated, 'addons'),
                     'status' => Booking::STATUS_PENDING_PAYMENT,
                     'deposit_amount_cents' => $package->depositAmountCents(),
                     'access_token' => Str::random(32),
                 ]);
+
+                if ($addonAttachData) {
+                    $booking->addons()->attach($addonAttachData);
+                }
 
                 return $gateway->createBill($booking);
             });
@@ -83,27 +93,27 @@ class BookingController extends Controller
         return redirect()->away($paymentUrl);
     }
 
-    public function returnFromGateway(string $token, ToyyibPayGateway $gateway, InvoiceService $invoices): RedirectResponse
+    public function returnFromGateway(string $token, ToyyibPayGateway $gateway, BookingPaymentService $payments): RedirectResponse
     {
         $booking = Booking::where('access_token', $token)->firstOrFail();
 
-        if ($booking->status === Booking::STATUS_PENDING_PAYMENT && $booking->gateway_bill_code
+        if ($booking->isPendingPayment() && $booking->gateway_bill_code
             && $gateway->verifyBill($booking->gateway_bill_code)) {
-            $this->markPaid($booking, $invoices);
+            $payments->markPaid($booking);
         }
 
         return redirect()->route('booking.show', $token);
     }
 
-    public function webhook(Request $request, InvoiceService $invoices): JsonResponse
+    public function webhook(Request $request, BookingPaymentService $payments): JsonResponse
     {
         $billCode = $request->input('billcode');
         $status = $request->input('status');
 
         $booking = Booking::where('gateway_bill_code', $billCode)->first();
 
-        if ($booking && $status === '1' && $booking->status === Booking::STATUS_PENDING_PAYMENT) {
-            $this->markPaid($booking, $invoices);
+        if ($booking && $status === '1' && $booking->isPendingPayment()) {
+            $payments->markPaid($booking);
         }
 
         return response()->json(['ok' => true]);
@@ -112,7 +122,7 @@ class BookingController extends Controller
     public function show(string $token): View
     {
         $booking = Booking::where('access_token', $token)
-            ->with(['package', 'invoice'])
+            ->with(['package', 'invoice', 'addons'])
             ->firstOrFail();
 
         return view('public.booking-status', ['booking' => $booking]);
@@ -127,28 +137,47 @@ class BookingController extends Controller
         return Storage::disk('local')->download($booking->invoice->pdf_path, "{$booking->invoice->invoice_number}.pdf");
     }
 
+    /**
+     * @param  array<string|int, int>  $selections  addon_id => quantity
+     * @return array<int, array{unit_price_cents: int, quantity: int}>
+     */
+    private function resolveAddonSelections(Package $package, array $selections): array
+    {
+        if (empty($selections)) {
+            return [];
+        }
+
+        $offered = $package->addons()->where('addons.is_active', true)->get()->keyBy('id');
+        $attachData = [];
+
+        foreach ($selections as $addonId => $quantity) {
+            $addon = $offered->get((int) $addonId);
+
+            if (! $addon) {
+                throw new InvalidArgumentException('One of the selected add-ons is not available for this package.');
+            }
+
+            $min = $addon->min_qty ?? 1;
+            $max = $addon->max_qty;
+
+            if ($quantity < $min || ($max !== null && $quantity > $max)) {
+                throw new InvalidArgumentException("Invalid quantity for {$addon->name}.");
+            }
+
+            $attachData[$addon->id] = [
+                'quantity' => $quantity,
+                'unit_price_cents' => $addon->pivot->price_override_cents ?? $addon->price_cents->cents,
+            ];
+        }
+
+        return $attachData;
+    }
+
     private function slotTaken(string $date, string $slot): bool
     {
         return Booking::where('booking_date', $date)
             ->where('time_slot', $slot)
-            ->where('status', '!=', Booking::STATUS_EXPIRED)
+            ->whereNotIn('status', [Booking::STATUS_EXPIRED, Booking::STATUS_CANCELLED])
             ->exists();
-    }
-
-    private function markPaid(Booking $booking, InvoiceService $invoices): void
-    {
-        $booking->update(['status' => Booking::STATUS_PAID, 'paid_at' => now()]);
-        $invoices->generate($booking->fresh());
-        $booking->refresh();
-
-        Mail::to($booking->customer_email)->send(new BookingReceiptMail($booking));
-
-        $adminEmails = User::whereIn('role', [User::ROLE_OWNER, User::ROLE_ADMIN])
-            ->where('is_active', true)
-            ->pluck('email');
-
-        if ($adminEmails->isNotEmpty()) {
-            Mail::to($adminEmails)->send(new AdminBookingNotificationMail($booking));
-        }
     }
 }

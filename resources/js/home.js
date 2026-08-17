@@ -146,16 +146,62 @@ function initPackageImageModal() {
     });
 }
 
+function renderAddonPicker(packageAddonsMap, packageId) {
+    const container = document.getElementById('booking-addons-container');
+    const list = document.getElementById('booking-addons-list');
+
+    if (!container || !list) {
+        return;
+    }
+
+    const addons = packageAddonsMap[packageId] || [];
+    list.innerHTML = '';
+
+    if (addons.length === 0) {
+        container.classList.add('hidden');
+        return;
+    }
+
+    container.classList.remove('hidden');
+
+    addons.forEach((addon) => {
+        const min = addon.min_qty ?? 1;
+        const max = addon.max_qty ?? 99;
+        const priceRM = (addon.price_cents / 100).toFixed(2);
+
+        const row = document.createElement('div');
+        row.className = 'flex items-center justify-between gap-3 rounded-xl border border-fg/10 bg-fg/5 px-4 py-3';
+        row.innerHTML = `
+            <label class="flex items-center gap-2 text-sm text-fg">
+                <input type="checkbox" class="addon-checkbox h-4 w-4 rounded border-fg/20 bg-fg/5">
+                <span>${addon.name} <span class="text-fg/40">(RM ${priceRM}/${addon.unit})</span></span>
+            </label>
+            <input type="number" name="addons[${addon.id}]" class="addon-qty w-16 rounded-lg border border-fg/10 bg-fg/5 px-2 py-1 text-sm text-fg" value="${min}" min="${min}" max="${max}" disabled>
+        `;
+
+        const checkbox = row.querySelector('.addon-checkbox');
+        const qtyInput = row.querySelector('.addon-qty');
+        checkbox.addEventListener('change', () => {
+            qtyInput.disabled = !checkbox.checked;
+        });
+
+        list.appendChild(row);
+    });
+}
+
 function initBookingWizard() {
     const step1 = document.getElementById('booking-step-1');
     const step2 = document.getElementById('booking-step-2');
     const nextBtn = document.getElementById('booking-next-btn');
     const backBtn = document.getElementById('booking-back-btn');
     const availabilityMsg = document.getElementById('booking-availability-msg');
+    const form = document.getElementById('booking-form');
 
     if (!step1 || !step2 || !nextBtn) {
         return;
     }
+
+    const packageAddonsMap = JSON.parse(form.dataset.packageAddons || '{}');
 
     nextBtn.addEventListener('click', async () => {
         const packageId = document.getElementById('package_id').value;
@@ -187,6 +233,7 @@ function initBookingWizard() {
                 step1.classList.add('hidden');
                 step2.classList.remove('hidden');
                 availabilityMsg.textContent = '';
+                renderAddonPicker(packageAddonsMap, packageId);
             } else {
                 availabilityMsg.textContent = 'That date and time slot is already booked. Please choose another.';
                 availabilityMsg.className = 'mt-3 text-xs text-red-400';

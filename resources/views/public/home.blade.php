@@ -129,13 +129,21 @@
             <div class="mt-14">
                 <h3 class="font-display text-center text-xl font-semibold text-fg" data-reveal>{{ $label }}</h3>
                 <div class="mt-6 space-y-4">
-                    @foreach (range(1, 4) as $i)
+                    @forelse ($galleryImages->get($key, collect()) as $i => $image)
                         <div data-reveal
-                             class="glow-border relative flex aspect-square items-center overflow-hidden rounded-2xl"
-                             style="transition-delay: {{ ($i - 1) * 60 }}ms; background: radial-gradient(120% 120% at 20% 10%, color-mix(in srgb, var(--brand-primary) {{ 25 + ($i % 4) * 10 }}%, #0e0e13), #050507 80%);">
-                            <span class="m-auto text-xs font-semibold uppercase tracking-[0.2em] text-fg/40">Sample {{ $i }}</span>
+                             class="glow-border relative aspect-square overflow-hidden rounded-2xl"
+                             style="transition-delay: {{ ($i % 4) * 60 }}ms;">
+                            <img src="{{ $image->url() }}" alt="{{ $label }}" class="h-full w-full object-cover">
                         </div>
-                    @endforeach
+                    @empty
+                        @foreach (range(1, 4) as $i)
+                            <div data-reveal
+                                 class="glow-border relative flex aspect-square items-center overflow-hidden rounded-2xl"
+                                 style="transition-delay: {{ ($i - 1) * 60 }}ms; background: radial-gradient(120% 120% at 20% 10%, color-mix(in srgb, var(--brand-primary) {{ 25 + ($i % 4) * 10 }}%, #0e0e13), #050507 80%);">
+                                <span class="m-auto text-xs font-semibold uppercase tracking-[0.2em] text-fg/40">Sample {{ $i }}</span>
+                            </div>
+                        @endforeach
+                    @endforelse
                 </div>
             </div>
         @endforeach
@@ -210,6 +218,7 @@
 
         <form id="booking-form" method="POST" action="{{ route('booking.store') }}"
               data-check-availability-url="{{ route('booking.check-availability') }}"
+              data-package-addons="{{ $packageAddons->toJson() }}"
               class="glass-card glow-border mt-8 rounded-3xl p-8" data-reveal style="transition-delay: 120ms">
             @csrf
 
@@ -288,6 +297,12 @@
                     @error('customer_phone')
                         <p class="mt-1 text-xs text-red-400">{{ $message }}</p>
                     @enderror
+                </div>
+
+                <div id="booking-addons-container" class="mt-5 hidden">
+                    <p class="text-sm font-medium text-fg/80">Add-ons (optional)</p>
+                    <p class="mt-1 text-xs text-fg/40">Billed together with the balance payment on your session day — not part of the deposit.</p>
+                    <div id="booking-addons-list" class="mt-3 space-y-3"></div>
                 </div>
 
                 <div class="mt-5">

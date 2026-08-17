@@ -1,7 +1,17 @@
 <!DOCTYPE html>
-<html lang="ms" data-layout="twocolumn" data-sidebar="light" data-sidebar-size="lg" data-sidebar-image="none" data-preloader="disable">
+<html lang="ms" data-layout="vertical" data-topbar="light" data-sidebar="light" data-sidebar-size="sm" data-sidebar-image="none" data-preloader="disable">
 
 <head>
+    <script>
+        // Restore the sidebar collapse preference before first paint, so
+        // there's no flash of the wrong state on every page navigation.
+        (function () {
+            var saved = localStorage.getItem('admin-sidebar-size');
+            if (saved) {
+                document.documentElement.setAttribute('data-sidebar-size', saved);
+            }
+        })();
+    </script>
     <meta charset="utf-8" />
     <title>@yield('title', 'Dashboard') | FotoApp Admin</title>
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -60,28 +70,50 @@
             <div class="navbar-brand-box">
                 <span class="logo logo-dark fw-semibold fs-16">FotoApp Admin</span>
             </div>
-            <div class="scrollbar">
-                <ul class="menu-nav">
-                    <li class="menu-title">MENU</li>
-                    <li class="menu-item">
-                        <a href="{{ route('admin.dashboard') }}" class="menu-link">
-                            <i class="ri-dashboard-2-line"></i>
-                            <span class="menu-text">Dashboard</span>
-                        </a>
-                    </li>
-                    <li class="menu-item">
-                        <a href="{{ route('admin.packages.index') }}" class="menu-link">
-                            <i class="ri-price-tag-3-line"></i>
-                            <span class="menu-text">Pakej</span>
-                        </a>
-                    </li>
-                    <li class="menu-item">
-                        <a href="{{ route('admin.addons.index') }}" class="menu-link">
-                            <i class="ri-add-circle-line"></i>
-                            <span class="menu-text">Add-on</span>
-                        </a>
-                    </li>
-                </ul>
+            <div id="scrollbar">
+                <div class="container-fluid">
+                    <ul class="navbar-nav" id="navbar-nav">
+                        <li class="menu-title"><span>Menu</span></li>
+                        <li class="nav-item">
+                            <a href="{{ route('admin.dashboard') }}" title="Dashboard" class="nav-link menu-link {{ request()->routeIs('admin.dashboard') ? 'active' : '' }}">
+                                <i class="ri-dashboard-2-line"></i>
+                                <span>Dashboard</span>
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a href="{{ route('admin.packages.index') }}" title="Pakej" class="nav-link menu-link {{ request()->routeIs('admin.packages.*') ? 'active' : '' }}">
+                                <i class="ri-price-tag-3-line"></i>
+                                <span>Pakej</span>
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a href="{{ route('admin.addons.index') }}" title="Add-on" class="nav-link menu-link {{ request()->routeIs('admin.addons.*') ? 'active' : '' }}">
+                                <i class="ri-add-circle-line"></i>
+                                <span>Add-on</span>
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a href="{{ route('admin.gallery.index') }}" title="Galeri" class="nav-link menu-link {{ request()->routeIs('admin.gallery.*') ? 'active' : '' }}">
+                                <i class="ri-image-2-line"></i>
+                                <span>Galeri</span>
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a href="{{ route('admin.bookings.index') }}" title="Tempahan" class="nav-link menu-link {{ request()->routeIs('admin.bookings.*') ? 'active' : '' }}">
+                                <i class="ri-calendar-check-line"></i>
+                                <span>Tempahan</span>
+                            </a>
+                        </li>
+                        @can('manage-users')
+                            <li class="nav-item">
+                                <a href="{{ route('admin.users.index') }}" title="Staf" class="nav-link menu-link {{ request()->routeIs('admin.users.*') ? 'active' : '' }}">
+                                    <i class="ri-team-line"></i>
+                                    <span>Staf</span>
+                                </a>
+                            </li>
+                        @endcan
+                    </ul>
+                </div>
             </div>
             <div class="sidebar-background"></div>
         </div>
@@ -99,6 +131,13 @@
                     @if (session('success'))
                         <div class="alert alert-success alert-dismissible fade show" role="alert">
                             <i class="ri-check-double-line me-2 align-middle"></i>{{ session('success') }}
+                            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                        </div>
+                    @endif
+
+                    @if (session('error'))
+                        <div class="alert alert-danger alert-dismissible fade show" role="alert">
+                            <i class="ri-error-warning-line me-2 align-middle"></i>{{ session('error') }}
                             <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
                         </div>
                     @endif
@@ -136,6 +175,17 @@
     <script src="{{ asset('velzon/assets/js/pages/plugins/lord-icon-2.1.0.js') }}"></script>
     <script src="{{ asset('velzon/assets/js/plugins.js') }}"></script>
     <script src="{{ asset('velzon/assets/js/app.js') }}"></script>
+    <script>
+        // Velzon's own bundled app.js registers a click handler on this
+        // button, but it silently never fires in this vendored build — so
+        // the sidebar collapse toggle is handled directly here instead.
+        document.getElementById('topnav-hamburger-icon')?.addEventListener('click', function () {
+            var current = document.documentElement.getAttribute('data-sidebar-size');
+            var next = current === 'sm' ? 'lg' : 'sm';
+            document.documentElement.setAttribute('data-sidebar-size', next);
+            localStorage.setItem('admin-sidebar-size', next);
+        });
+    </script>
     @stack('scripts')
 
 </body>

@@ -43,6 +43,12 @@
                         <label class="form-label">Harga Asal (RM, opsyenal)</label>
                         <input type="number" step="0.01" name="was_price_ringgit" class="form-control" value="{{ old('was_price_ringgit', $package->was_price_cents?->ringgit()) }}">
                     </div>
+                    @can('view-profit')
+                        <div class="col-md-3">
+                            <label class="form-label">Kos (RM, untuk kira profit — tak dipapar public)</label>
+                            <input type="number" step="0.01" name="cost_ringgit" class="form-control" value="{{ old('cost_ringgit', $package->cost_cents?->ringgit()) }}">
+                        </div>
+                    @endcan
                     <div class="col-md-3">
                         <label class="form-label">Tempoh Sesi (minit)</label>
                         <input type="number" name="duration_minutes" class="form-control" value="{{ old('duration_minutes', $package->duration_minutes) }}">
@@ -80,6 +86,40 @@
                         </div>
                     </div>
                 </div>
+            </div>
+        </div>
+
+        @php
+            $selectedAddons = $package->exists ? $package->addons->keyBy('id') : collect();
+        @endphp
+        <div class="card mt-3">
+            <div class="card-header">
+                <h5 class="card-title mb-0">Add-on Ditawarkan</h5>
+                <p class="text-muted small mb-0">Pilih add-on yang boleh dipilih customer semasa booking pakej ini. Harga override opsyenal — kosongkan untuk guna harga asal add-on.</p>
+            </div>
+            <div class="card-body">
+                @forelse ($addons as $addon)
+                    @php $pivot = $selectedAddons->get($addon->id)?->pivot; @endphp
+                    <div class="row g-3 align-items-center border-bottom py-2">
+                        <div class="col-md-4">
+                            <div class="form-check">
+                                <input type="checkbox" name="addons[{{ $addon->id }}][selected]" value="1" class="form-check-input" id="addon-{{ $addon->id }}" @checked(old('addons.'.$addon->id.'.selected', $pivot !== null))>
+                                <label class="form-check-label" for="addon-{{ $addon->id }}">{{ $addon->name }} <span class="text-muted">({{ $addon->price_cents->format() }}/{{ $addon->unit }})</span></label>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <input type="number" step="0.01" name="addons[{{ $addon->id }}][price_override_ringgit]" class="form-control form-control-sm" placeholder="Harga override (RM)" value="{{ old('addons.'.$addon->id.'.price_override_ringgit', $pivot?->price_override_cents ? $pivot->price_override_cents / 100 : '') }}">
+                        </div>
+                        <div class="col-md-4">
+                            <div class="form-check">
+                                <input type="checkbox" name="addons[{{ $addon->id }}][is_recommended]" value="1" class="form-check-input" id="addon-rec-{{ $addon->id }}" @checked(old('addons.'.$addon->id.'.is_recommended', $pivot?->is_recommended))>
+                                <label class="form-check-label" for="addon-rec-{{ $addon->id }}">Disyorkan</label>
+                            </div>
+                        </div>
+                    </div>
+                @empty
+                    <p class="text-muted mb-0">Tiada add-on lagi — cipta di skrin Add-on dahulu.</p>
+                @endforelse
             </div>
         </div>
 

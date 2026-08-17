@@ -31,7 +31,17 @@
                     <dt class="text-fg/50">Deposit</dt>
                     <dd class="text-fg">{{ $booking->deposit_amount_cents->format() }}</dd>
                 </div>
+                @foreach ($booking->addons as $addon)
+                    <div class="flex justify-between">
+                        <dt class="text-fg/50">{{ $addon->name }} × {{ $addon->pivot->quantity }}</dt>
+                        <dd class="text-fg">RM {{ number_format($addon->pivot->quantity * $addon->pivot->unit_price_cents / 100, 2) }}</dd>
+                    </div>
+                @endforeach
             </dl>
+
+            @if ($booking->addons->isNotEmpty())
+                <p class="mt-3 text-xs text-fg/40">Add-ons are billed together with your balance payment on session day — not included in the deposit above.</p>
+            @endif
 
             <div class="mt-8 border-t border-fg/10 pt-6 text-center">
                 @if ($booking->isPaid())

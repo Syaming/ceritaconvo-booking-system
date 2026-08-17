@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\Addon;
 use App\Models\Package;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
@@ -21,12 +22,14 @@ class PackageController extends Controller
     {
         return view('admin.packages.form', [
             'package' => new Package,
+            'addons' => Addon::orderBy('sort_order')->get(),
         ]);
     }
 
     public function store(Request $request): RedirectResponse
     {
-        Package::create($this->validated($request));
+        $package = Package::create($this->validated($request));
+        $package->addons()->sync($this->addonSyncData($request));
 
         return redirect()->route('admin.packages.index')->with('success', 'Pakej berjaya disimpan.');
     }
@@ -35,12 +38,14 @@ class PackageController extends Controller
     {
         return view('admin.packages.form', [
             'package' => $package,
+            'addons' => Addon::orderBy('sort_order')->get(),
         ]);
     }
 
     public function update(Request $request, Package $package): RedirectResponse
     {
         $package->update($this->validated($request));
+        $package->addons()->sync($this->addonSyncData($request));
 
         return redirect()->route('admin.packages.index')->with('success', 'Pakej berjaya dikemaskini.');
     }
@@ -61,6 +66,7 @@ class PackageController extends Controller
             'description' => ['nullable', 'string'],
             'price_ringgit' => ['required', 'numeric', 'min:0'],
             'was_price_ringgit' => ['nullable', 'numeric', 'min:0'],
+            'cost_ringgit' => ['nullable', 'numeric', 'min:0'],
             'price_note' => ['nullable', 'string', 'max:120'],
             'duration_minutes' => ['nullable', 'integer', 'min:0'],
             'max_pax' => ['nullable', 'integer', 'min:0'],
@@ -72,7 +78,7 @@ class PackageController extends Controller
             'sort_order' => ['nullable', 'integer'],
         ]);
 
-        return [
+        $attributes = [
             'name' => $data['name'],
             'slug' => $data['slug'],
             'tagline' => $data['tagline'] ?? null,
@@ -89,5 +95,45 @@ class PackageController extends Controller
             'published_at' => $request->boolean('published_at') ? now() : null,
             'sort_order' => $data['sort_order'] ?? 0,
         ];
+
+        // Field is hidden from non-owners in the form — only touch cost_cents
+        // when it was actually submitted, so an admin saving the rest of a
+        // package never wipes out a cost the owner already recorded.
+        if ($request->has('cost_ringgit')) {
+            $attributes['cost_cents'] = isset($data['cost_ringgit']) ? (int) round($data['cost_ringgit'] * 100) : null;
+        }
+
+        return $attributes;
+    }
+
+    /**
+     * @return array<int, array{price_override_cents: ?int, is_recommended: bool, sort_order: int}>
+     */
+    private function addonSyncData(Request $request): array
+    {
+        $submitted = $request->validate([
+            'addons' => ['nullable', 'array'],
+            'addons.*.selected' => ['nullable', 'boolean'],
+            'addons.*.price_override_ringgit' => ['nullable', 'numeric', 'min:0'],
+            'addons.*.is_recommended' => ['nullable', 'boolean'],
+        ])['addons'] ?? [];
+
+        $sync = [];
+
+        foreach ($submitted as $addonId => $row) {
+            if (empty($row['selected'])) {
+                continue;
+            }
+
+            $sync[$addonId] = [
+                'price_override_cents' => isset($row['price_override_ringgit']) && $row['price_override_ringgit'] !== ''
+                    ? (int) round($row['price_override_ringgit'] * 100)
+                    : null,
+                'is_recommended' => ! empty($row['is_recommended']),
+                'sort_order' => 0,
+            ];
+        }
+
+        return $sync;
     }
 }

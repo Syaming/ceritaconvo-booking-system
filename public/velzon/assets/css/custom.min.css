@@ -1,2 +1,23 @@
 
+/* Subtle background utilities — the bundled bootstrap.min.css is missing
+   these (present in the official Velzon demo HTML but not this compiled
+   build), so every badge/avatar-icon using bg-*-subtle had no background
+   at all. Values are each theme color mixed 85% toward white. */
+.bg-primary-subtle{background-color:#e2ebfb!important}
+.bg-success-subtle{background-color:#e8f3ea!important}
+.bg-warning-subtle{background-color:#fff7e4!important}
+.bg-info-subtle{background-color:#dff5fa!important}
+.bg-danger-subtle{background-color:#fdeaea!important}
+.bg-secondary-subtle{background-color:#e6eaf5!important}
+
+/* Our sidebar brand box is plain text (no icon logo), so it wraps and
+   overflows the 70px collapsed sidebar instead of showing a mini logo. */
+[data-sidebar-size=sm] .app-menu .navbar-brand-box .logo-dark{display:none}
+
+/* Velzon's hover flyout on the collapsed sidebar grows the link 200px past
+   the 70px icon rail, overlapping page content next to the sidebar no
+   matter how far it's shrunk — disabled in favour of a native title
+   tooltip (see layouts/app.blade.php) which can't cover page content. */
+[data-layout=vertical][data-sidebar-size=sm] .navbar-menu .navbar-nav .nav-item:hover>a.menu-link{width:70px!important}
+[data-layout=vertical][data-sidebar-size=sm] .navbar-menu .navbar-nav .nav-item:hover>a.menu-link span{display:none!important}
 /*# sourceMappingURL=custom.min.css.map */

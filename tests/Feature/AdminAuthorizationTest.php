@@ -42,6 +42,45 @@ class AdminAuthorizationTest extends TestCase
             ->assertForbidden();
     }
 
+    public function test_staff_cannot_manage_users(): void
+    {
+        $staff = User::factory()->create(['role' => User::ROLE_STAFF]);
+
+        $this->actingAs($staff)
+            ->get('http://admin.localhost/users')
+            ->assertForbidden();
+    }
+
+    public function test_admin_cannot_manage_users(): void
+    {
+        $admin = User::factory()->create(['role' => User::ROLE_ADMIN]);
+
+        $this->actingAs($admin)
+            ->get('http://admin.localhost/users')
+            ->assertForbidden();
+    }
+
+    public function test_owner_can_create_a_staff_account_without_setting_a_password(): void
+    {
+        $owner = User::factory()->create(['role' => User::ROLE_OWNER]);
+
+        $response = $this->actingAs($owner)->post('http://admin.localhost/users', [
+            'name' => 'Staf Baharu',
+            'email' => 'staf.baharu@example.test',
+            'role' => User::ROLE_STAFF,
+            'is_active' => '1',
+        ]);
+
+        $response->assertRedirect('http://admin.localhost/users');
+        $this->assertDatabaseHas('users', [
+            'email' => 'staf.baharu@example.test',
+            'role' => User::ROLE_STAFF,
+        ]);
+
+        $newUser = User::where('email', 'staf.baharu@example.test')->first();
+        $this->assertFalse(\Illuminate\Support\Facades\Hash::check('password', $newUser->password));
+    }
+
     public function test_owner_can_create_a_package(): void
     {
         $owner = User::factory()->create(['role' => User::ROLE_OWNER]);

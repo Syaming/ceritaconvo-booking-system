@@ -15,7 +15,7 @@ class Package extends Model
 
     protected $fillable = [
         'slug', 'name', 'tier', 'tagline', 'description',
-        'price_cents', 'was_price_cents', 'price_note',
+        'price_cents', 'was_price_cents', 'cost_cents', 'price_note',
         'deposit_percent', 'deposit_fixed_cents',
         'duration_minutes', 'session_slots_required', 'max_pax',
         'edited_photos_count', 'raw_photos_included', 'delivery_days', 'travel_included_km',
@@ -28,6 +28,7 @@ class Package extends Model
         return [
             'price_cents' => MoneyCast::class,
             'was_price_cents' => MoneyCast::class,
+            'cost_cents' => MoneyCast::class,
             'deposit_fixed_cents' => MoneyCast::class,
             'gallery' => 'array',
             'raw_photos_included' => 'boolean',
@@ -82,5 +83,14 @@ class Package extends Model
     public function whatsappMessage(): string
     {
         return "Saya berminat dengan {$this->name} ({$this->price_cents->format()}).";
+    }
+
+    /**
+     * Null when cost hasn't been recorded yet — callers must treat that as
+     * "unknown", not zero, so profit reports don't silently overstate margin.
+     */
+    public function profitCents(): ?int
+    {
+        return $this->cost_cents ? $this->price_cents->cents - $this->cost_cents->cents : null;
     }
 }

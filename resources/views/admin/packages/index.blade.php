@@ -20,6 +20,9 @@
                     <tr>
                         <th>Nama</th>
                         <th>Harga</th>
+                        @can('view-profit')
+                            <th>Profit Anggaran</th>
+                        @endcan
                         <th>Status</th>
                         <th class="text-end">Tindakan</th>
                     </tr>
@@ -34,6 +37,15 @@
                                 @endif
                             </td>
                             <td>{{ $package->price_cents->format() }}</td>
+                            @can('view-profit')
+                                <td>
+                                    @if ($package->profitCents() !== null)
+                                        RM {{ number_format($package->profitCents() / 100, 2) }}
+                                    @else
+                                        <span class="text-muted">Kos belum ditetapkan</span>
+                                    @endif
+                                </td>
+                            @endcan
                             <td>
                                 @if ($package->is_active && $package->published_at)
                                     <span class="badge bg-success-subtle text-success">Terbit</span>
@@ -51,7 +63,7 @@
                             </td>
                         </tr>
                     @empty
-                        <tr><td colspan="4" class="text-center text-muted py-4">Tiada pakej lagi.</td></tr>
+                        <tr><td colspan="{{ auth()->user()->can('view-profit') ? 5 : 4 }}" class="text-center text-muted py-4">Tiada pakej lagi.</td></tr>
                     @endforelse
                 </tbody>
             </table>
